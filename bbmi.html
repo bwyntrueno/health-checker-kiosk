@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Self-Check Kiosk</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --card-bg: #1a1a1e;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border: #2a2a30;
+            --lavender: #b19ffb;
+            --lavender-hover: #9a85f9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .kiosk-container {
+            width: 100%;
+            max-width: 480px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.25rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input, select {
+            background: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--lavender);
+        }
+
+        button {
+            background-color: var(--lavender);
+            color: #121214;
+            border: none;
+            width: 100%;
+            padding: 0.85rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            background-color: var(--lavender-hover);
+        }
+
+        button:active {
+            transform: scale(0.99);
+        }
+
+        #resultCard {
+            color: #121214; 
+            transition: all 0.3s ease;
+        }
+
+        #resultCard.hidden {
+            display: none;
+        }
+
+        #resultCard h2 {
+            font-size: 1.4rem;
+            margin-bottom: 0.5rem;
+        }
+
+        #resultCard p {
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 480px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="kiosk-container">
+        <header>
+            <h1>Health Self-Check Kiosk</h1>
+            <p>Campus Wellness & BMI Evaluation Portal</p>
+        </header>
+
+        <section class="card">
+            <form id="bmiForm" novalidate>
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" placeholder="Marwan Bawayan">
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" min="1" max="120" placeholder="20">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sex">Sex</label>
+                        <select id="sex">
+                            <option value="">Select</option>
+                            <option value="Female">Female</option>
+                            <option value="Male">Male</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="weight">Weight (kg)</label>
+                        <input type="number" id="weight" min="1" step="any" placeholder="65">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="height">Height (cm)</label>
+                        <input type="number" id="height" min="1" step="any" placeholder="170">
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn">Check My BMI</button>
+            </form>
+        </section>
+=
+        <section id="resultCard" class="card hidden"></section>
+    </main>
+
+    <script>
+        const DEPLOYED_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyeKR6iSGWiE8wgxNq7j2X2tBWFKSq6KMlK4mtpC04b_HmtjjR-QXwiEb-yurWrJswnpg/exec";
+
+        document.getElementById('bmiForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const age = parseInt(document.getElementById('age').value);
+            const sex = document.getElementById('sex').value;
+            const weight = parseFloat(document.getElementById('weight').value);
+            const heightCm = parseFloat(document.getElementById('height').value);
+
+            const fieldIds = ['name', 'age', 'sex', 'weight', 'height'];
+            let hasEmptyField = false;
+
+            fieldIds.forEach(function(id) {
+                const inputElement = document.getElementById(id);
+                if (!inputElement.value || inputElement.value.trim() === "") {
+                    hasEmptyField = true;
+                }
+            });
+
+            if (hasEmptyField) {
+                alert("Please fill out all fields before submitting.");
+                return;
+            } else if (age < 1 || age > 120 || weight <= 0 || heightCm <= 0) {
+                alert("Please provide valid, positive values for your measurements.");
+                return;
+            }
+
+            const heightM = heightCm / 100;
+            const bmi = +(weight / (heightM * heightM)).toFixed(1);
+
+            let category = "";
+            let message = "";
+            let backgroundColor = "";
+
+            switch (true) {
+                case (bmi < 18.5):
+                    category = "Underweight";
+                    backgroundColor = "#5DADE2"; // Soft Blue
+                    message = "Consider consulting a nutritionist for a balanced, calorie-sufficient diet plan.";
+                    break;
+                case (bmi < 25.0):
+                    category = "Normal";
+                    backgroundColor = "#58D68D"; // Soft Green
+                    message = "Great job! Your parameters are well balanced. Keep up your healthy lifestyle habits.";
+                    break;
+                case (bmi < 30.0):
+                    category = "Overweight";
+                    backgroundColor = "#F5B041"; // Soft Orange
+                    message = "Consider incorporating more structural daily exercises and practicing mindful eating.";
+                    break;
+                default:
+                    category = "Obese";
+                    backgroundColor = "#EC7063"; // Soft Crimson Red
+                    message = "We recommend reaching out to a healthcare provider or a clinician for personalized wellness guidance.";
+                    break;
+            }
+
+            showResult(name, bmi, category, message, backgroundColor);
+
+            const payload = {
+                name: name,
+                age: age,
+                sex: sex,
+                weight: weight,
+                heightCm: heightCm,
+                bmi: bmi,
+                category: category
+            };
+
+            recordSubmission(payload);
+        });
+
+        function showResult(name, bmi, category, message, color) {
+            const resultCard = document.getElementById('resultCard');
+            resultCard.classList.remove('hidden');
+            resultCard.style.backgroundColor = color;
+            
+            resultCard.innerHTML = `
+                <h2>Hi, ${name}</h2>
+                <p>Your calculated Body Mass Index is <strong>${bmi}</strong>, placing you in the <strong>${category}</strong> range.</p>
+                <p style="margin-top: 0.5rem; font-style: italic; font-size: 0.9rem;">Recommendation: ${message}</p>
+            `;
+        }
+
+        function recordSubmission(record) {
+            fetch(DEPLOYED_WEB_APP_URL, {
+                method: 'POST',
+                mode: 'no-cors', 
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(record)
+            })
+            .then(() => console.log('Data logged securely via Apps Script.'))
+            .catch(err => console.error('Could not record submission:', err));
+        }
+    </script>
+</body>
+</html>
